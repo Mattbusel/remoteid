@@ -11,6 +11,10 @@ Python bindings for the Rust crate `remoteid`:
   Ed25519 signatures).
 * ``Tracker.aircraft_json()``: readsb ``aircraft.json`` for tar1090.
 * ``read_ridf`` / ``write_ridf``: RIDF v0 receiver records.
+
+Several receivers, FAA airspace and TFR alerts, Part 89 reports, flight
+history and TAK export: ``remoteid.pro`` is the client for Tensorust UAS Pro
+(https://uas.tensorust.com/#pricing).
 """
 
 from ._remoteid import Tracker, Verdict, __version__, decode, read_ridf, write_ridf
