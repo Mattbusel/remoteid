@@ -26,6 +26,7 @@ classifiers = [
 Homepage = "https://github.com/Mattbusel/remoteid"
 Documentation = "https://github.com/Mattbusel/remoteid/blob/main/docs/python.md"
 Source = "https://github.com/Mattbusel/remoteid"
+"Hosted (Pro)" = "https://uas.tensorust.com/?channel=remoteid-pypi&utm_source=remoteid-pypi"
 
 [tool.maturin]
 python-source = "python"
