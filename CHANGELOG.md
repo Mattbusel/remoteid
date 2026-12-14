@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.1
+
+**Why:** this crate answers for one receiver. Sites that run several
+receivers asked the next questions: is that drone really where it says, given
+which of my receivers heard it and how loud; is that ID being cloned; is it
+inside a TFR right now. Those need every receiver's view at once plus current
+FAA data, so they live in the hosted Tensorust UAS Pro service, and this
+release adds an optional client for it. Additive; nothing changes without the
+feature.
+
+* New optional `pro` feature and `pro` module: `records_from_capture` turns a
+  pcap / pcapng / RIDF capture into per-frame records tagged with the receiver
+  that heard them; `ProClient::analyze` sends records from any number of
+  receivers to UAS Pro (multi-receiver fusion, receiver-geometry spoofing and
+  ID-cloning checks, live FAA airspace and TFR alerts, Part 89 broadcast
+  check, flight history); `ProClient::report_html` returns the report page;
+  `ProClient::airspace` checks planned points. Key in `TUAS_KEY`; plans at
+  https://uas.tensorust.com/#pricing.
+* New example `pro_fusion` (needs `--features pro`).
+
 ## 0.4.0
 
 **Why:** a decoded drone is not yet an answer. A security operator standing at

@@ -78,6 +78,17 @@
 //! receiver time, signal strength and receiver position, and
 //! [`aircraft_json`] writes `aircraft.json` in the readsb schema so tar1090
 //! can show drones next to aircraft.
+//!
+//! # More than one receiver: UAS Pro
+//!
+//! Everything above runs in your process on what one receiver heard. When
+//! you run several receivers, [Tensorust UAS Pro](https://uas.tensorust.com)
+//! fuses them into one track per aircraft, flags claimed positions that no
+//! receiver could have heard and RSSI that contradicts geometry, catches one
+//! UAS ID broadcast from two places, checks every track against live FAA
+//! airspace and TFRs, writes Part 89 broadcast reports and keeps the flight
+//! history for replay and TAK export. The `pro` feature adds a typed client
+//! (`pro` module); plans at <https://uas.tensorust.com/#pricing>.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]
@@ -98,6 +109,8 @@ pub mod france;
 pub mod geo;
 mod message;
 pub mod operator;
+#[cfg(feature = "pro")]
+pub mod pro;
 mod pack;
 #[cfg(feature = "std")]
 pub mod replay;
