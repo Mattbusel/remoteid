@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.2
+
+Python: new pure-Python module `remoteid.faa` (standard library only).
+
+- `parse_serial(s)` checks an ANSI/CTA-2063-A serial (length code, allowed characters, NUL padding from the Basic ID field) and names the makes behind its manufacturer code, from a bundled table built from the FAA Remote ID Declarations of Compliance.
+- `DocDb()` resolves a serial to make, model and declaration status from every FAA-declared serial and range (the daily build of https://github.com/Mattbusel/faa-remote-id-serials, downloaded once and cached).
+- `active_tfrs(lat, lon, agl_ft=..., msl_ft=...)` lists the FAA TFRs in effect at a point, from the hourly https://github.com/Mattbusel/faa-tfr-geojson feed.
+
+Rust crate: no code change (package metadata only).
+
 ## 0.4.1
 
 **Why:** this crate answers for one receiver. Sites that run several
