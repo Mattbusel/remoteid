@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: new project site at https://mattbusel.github.io/remoteid/ ("The drone detector that says SPOOFED."), with install box, linked proof numbers and structured data; new social preview card.
+
 ## 0.4.2
 
 Python: new pure-Python module `remoteid.faa` (standard library only).
