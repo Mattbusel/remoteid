@@ -8,7 +8,8 @@ report as `evidence.json` (its SHA-256 is on the card), `proofcard.svg` and `pro
 With `--link wifi` and the bundled corpus, the card puts your receiver next to the open-source
 receivers measured on the same corpus ([docs/receivers.md](docs/receivers.md)). The card is not
 green when the receiver hid or flagged a real drone, and says *self-reported* unless
-`--public-code`. Nothing is uploaded. Library: no code change.
+`--public-code`. Nothing is uploaded. Library: no code change. Python: no change (version kept
+in step with the crate).
 
 ## Unreleased (docs)
 
