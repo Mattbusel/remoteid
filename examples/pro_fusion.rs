@@ -20,17 +20,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for (i, c) in args.chunks(3).enumerate() {
         let id = format!("rx{}", i + 1);
         records.extend(records_from_capture(&std::fs::read(&c[0])?, &id)?);
-        receivers.push(Receiver { id, lat: c[1].parse()?, lon: c[2].parse()? });
+        receivers.push(Receiver {
+            id,
+            lat: c[1].parse()?,
+            lon: c[2].parse()?,
+        });
     }
     let r = pro.analyze(&records, &receivers)?;
     println!("{}", r["summary"]);
     for t in r["tracks"].as_array().into_iter().flatten() {
-        println!("{} risk {}", t["uas_id"].as_str().unwrap_or("(no id)"), t["risk"]);
+        println!(
+            "{} risk {}",
+            t["uas_id"].as_str().unwrap_or("(no id)"),
+            t["risk"]
+        );
         for a in t["anomalies"].as_array().into_iter().flatten() {
             println!("  {} {}: {}", a["severity"], a["code"], a["detail"]);
         }
         for h in t["airspace"].as_array().into_iter().flatten() {
-            println!("  airspace {} {}: {}", h["severity"], h["name"], h["detail"]);
+            println!(
+                "  airspace {} {}: {}",
+                h["severity"], h["name"], h["detail"]
+            );
         }
     }
     Ok(())

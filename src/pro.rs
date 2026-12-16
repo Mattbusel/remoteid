@@ -108,7 +108,10 @@ pub struct ProRecord {
 
 fn text(b: &[u8]) -> Option<String> {
     let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
-    let s: String = String::from_utf8_lossy(&b[..end]).chars().filter(|c| !c.is_control()).collect();
+    let s: String = String::from_utf8_lossy(&b[..end])
+        .chars()
+        .filter(|c| !c.is_control())
+        .collect();
     let s = s.trim();
     (!s.is_empty()).then(|| s.to_string())
 }
@@ -159,7 +162,12 @@ impl ProRecord {
 }
 
 fn tx_label(t: &Transmitter) -> String {
-    let mac = |m: &[u8; 6]| m.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(":");
+    let mac = |m: &[u8; 6]| {
+        m.iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<Vec<_>>()
+            .join(":")
+    };
     match t {
         Transmitter::Ble(m) => format!("ble:{}", mac(m)),
         Transmitter::Wifi(m) => format!("wifi:{}", mac(m)),
@@ -233,7 +241,10 @@ struct AnalyzeBody<'a> {
 impl ProClient {
     /// A client for `key` against the default service.
     pub fn new(key: impl Into<String>) -> Self {
-        ProClient { base: DEFAULT_BASE.into(), key: key.into() }
+        ProClient {
+            base: DEFAULT_BASE.into(),
+            key: key.into(),
+        }
     }
 
     /// Reads `TUAS_KEY` (and optionally `TUAS_BASE`).
@@ -247,41 +258,64 @@ impl ProClient {
         match ureq::post(&format!("{}{}", self.base, path))
             .set("Authorization", &format!("Bearer {}", self.key))
             .set("Content-Type", ct)
-            .set("User-Agent", concat!("remoteid/", env!("CARGO_PKG_VERSION"), " pro"))
+            .set(
+                "User-Agent",
+                concat!("remoteid/", env!("CARGO_PKG_VERSION"), " pro"),
+            )
             .send_bytes(body)
         {
             Ok(r) => Ok(r),
-            Err(ureq::Error::Status(s, r)) => Err(ProError::Http(s, r.into_string().unwrap_or_default())),
+            Err(ureq::Error::Status(s, r)) => {
+                Err(ProError::Http(s, r.into_string().unwrap_or_default()))
+            }
             Err(e) => Err(ProError::Transport(e.to_string())),
         }
     }
 
     fn json(r: ureq::Response) -> Result<serde_json::Value, ProError> {
-        let s = r.into_string().map_err(|e| ProError::Transport(e.to_string()))?;
+        let s = r
+            .into_string()
+            .map_err(|e| ProError::Transport(e.to_string()))?;
         serde_json::from_str(&s).map_err(|e| ProError::Transport(e.to_string()))
     }
 
     /// Fusion, spoofing and cloning analysis, airspace and Part 89 check of
     /// records from any number of receivers. Returns the service's JSON.
-    pub fn analyze(&self, records: &[ProRecord], receivers: &[Receiver]) -> Result<serde_json::Value, ProError> {
-        let body = serde_json::to_vec(&AnalyzeBody { records, receivers }).map_err(|e| ProError::Transport(e.to_string()))?;
+    pub fn analyze(
+        &self,
+        records: &[ProRecord],
+        receivers: &[Receiver],
+    ) -> Result<serde_json::Value, ProError> {
+        let body = serde_json::to_vec(&AnalyzeBody { records, receivers })
+            .map_err(|e| ProError::Transport(e.to_string()))?;
         Self::json(self.post("/api/v1/rid/analyze", "application/json", &body)?)
     }
 
     /// The same analysis as an HTML report (one section per aircraft).
-    pub fn report_html(&self, records: &[ProRecord], receivers: &[Receiver]) -> Result<String, ProError> {
-        let body = serde_json::to_vec(&AnalyzeBody { records, receivers }).map_err(|e| ProError::Transport(e.to_string()))?;
-        self.post("/api/v1/rid/analyze?format=html", "application/json", &body)?.into_string().map_err(|e| ProError::Transport(e.to_string()))
+    pub fn report_html(
+        &self,
+        records: &[ProRecord],
+        receivers: &[Receiver],
+    ) -> Result<String, ProError> {
+        let body = serde_json::to_vec(&AnalyzeBody { records, receivers })
+            .map_err(|e| ProError::Transport(e.to_string()))?;
+        self.post("/api/v1/rid/analyze?format=html", "application/json", &body)?
+            .into_string()
+            .map_err(|e| ProError::Transport(e.to_string()))
     }
 
     /// Checks points `(lat, lon, geodetic altitude m, height above takeoff m)`
     /// against live FAA airspace, restrictions, facility map ceilings and TFRs.
-    pub fn airspace(&self, points: &[(f64, f64, Option<f32>, Option<f32>)]) -> Result<serde_json::Value, ProError> {
+    pub fn airspace(
+        &self,
+        points: &[(f64, f64, Option<f32>, Option<f32>)],
+    ) -> Result<serde_json::Value, ProError> {
         let pts: Vec<serde_json::Value> = points
             .iter()
             .map(|(lat, lon, alt, h)| serde_json::json!({"lat": lat, "lon": lon, "alt_m": alt, "height_m": h}))
             .collect();
-        let body = serde_json::to_vec(&serde_json::json!({ "points": pts })).map_err(|e| ProError::Transport(e.to_string()))?;
+        let body = serde_json::to_vec(&serde_json::json!({ "points": pts }))
+            .map_err(|e| ProError::Transport(e.to_string()))?;
         Self::json(self.post("/api/v1/airspace/check", "application/json", &body)?)
     }
 }
@@ -292,10 +326,15 @@ mod tests {
 
     #[test]
     fn records_from_bundled_capture() {
-        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/spoof/jjshoots_esp8266_beacon_4drones.pcap");
+        let dir = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/data/spoof/jjshoots_esp8266_beacon_4drones.pcap"
+        );
         let recs = records_from_capture(&std::fs::read(dir).unwrap(), "rx").unwrap();
         assert!(recs.len() > 10);
-        assert!(recs.iter().any(|r| r.lat.is_some() && r.uas_id.is_some() || r.lat.is_some()));
+        assert!(recs
+            .iter()
+            .any(|r| r.lat.is_some() && r.uas_id.is_some() || r.lat.is_some()));
         let j = serde_json::to_string(&recs[0]).unwrap();
         assert!(j.contains("\"receiver\":\"rx\""));
     }

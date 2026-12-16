@@ -109,9 +109,9 @@ pub mod france;
 pub mod geo;
 mod message;
 pub mod operator;
+mod pack;
 #[cfg(feature = "pro")]
 pub mod pro;
-mod pack;
 #[cfg(feature = "std")]
 pub mod replay;
 pub mod ridf;
