@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
+
+`remoteid-replay run --card DIR --title "Your receiver"`: a card of your receiver's result to show.
+It writes a [proofcard](https://github.com/Mattbusel/proofcard) record (`proof.json`), the full
+report as `evidence.json` (its SHA-256 is on the card), `proofcard.svg` and `proofcard-badge.svg`.
+With `--link wifi` and the bundled corpus, the card puts your receiver next to the open-source
+receivers measured on the same corpus ([docs/receivers.md](docs/receivers.md)). The card is not
+green when the receiver hid or flagged a real drone, and says *self-reported* unless
+`--public-code`. Nothing is uploaded. Library: no code change.
+
+## Unreleased (docs)
 
 - Docs: new project site at https://mattbusel.github.io/remoteid/ ("The drone detector that says SPOOFED."), with install box, linked proof numbers and structured data; new social preview card.
 

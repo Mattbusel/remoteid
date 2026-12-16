@@ -166,3 +166,91 @@ fn usage_errors() {
     assert_eq!(replay(&["verdicts"]).0, 2);
     assert_eq!(replay(&["help"]).0, 0);
 }
+
+fn card_dir(tag: &str) -> std::path::PathBuf {
+    std::env::temp_dir().join(format!("remoteid-card-{tag}-{}", std::process::id()))
+}
+
+fn proof(dir: &std::path::Path) -> serde_json::Value {
+    serde_json::from_str(&std::fs::read_to_string(dir.join("proof.json")).unwrap()).unwrap()
+}
+
+#[test]
+fn card_for_a_detector_that_flags_every_spoofer() {
+    let dir = card_dir("good");
+    let rx = me("verdicts {capture}");
+    let d = dir.display().to_string();
+    let (code, out) = replay(&[
+        "run",
+        "--link",
+        "wifi",
+        "--receiver",
+        &rx,
+        "--card",
+        &d,
+        "--title",
+        "Our detector",
+    ]);
+    assert_eq!(code, 0, "{out}");
+    let p = proof(&dir);
+    assert_eq!(p["title"], "Our detector");
+    assert_eq!(p["result"]["headline"], "10 / 10");
+    assert_eq!(p["result"]["score"], 1.0);
+    assert_eq!(p["verification"]["status"], "self-reported");
+    // matched conditions: the open-source receivers measured on the same corpus are the bars
+    assert_eq!(p["comparisons"].as_array().unwrap().len(), 4);
+    let evidence = std::fs::read(dir.join("evidence.json")).unwrap();
+    let want = p["artifact"]["sha256"].as_str().unwrap();
+    let got: String = {
+        use std::fmt::Write;
+        let mut s = String::new();
+        for b in sha2_digest(&evidence) {
+            write!(s, "{b:02x}").unwrap();
+        }
+        s
+    };
+    assert_eq!(got, want);
+    let svg = std::fs::read_to_string(dir.join("proofcard.svg")).unwrap();
+    assert!(svg.contains("Our detector") && svg.contains("10 / 10"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn card_for_a_receiver_that_believes_spoofers_is_not_green() {
+    let dir = card_dir("bad");
+    let rx = me("frames {capture}");
+    let d = dir.display().to_string();
+    let (_code, _out) = replay(&[
+        "run",
+        "--link",
+        "wifi",
+        "--receiver",
+        &rx,
+        "--card",
+        &d,
+        "--public-code",
+    ]);
+    let p = proof(&dir);
+    assert_eq!(p["result"]["headline"], "0 / 10");
+    assert!(p["result"]["score"].as_f64().unwrap() < 0.8);
+    assert_eq!(p["verification"]["status"], "reproducible");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn card_without_matched_conditions_has_no_comparison_bars() {
+    let dir = card_dir("all");
+    let d = dir.display().to_string();
+    let (code, out) = replay(&["run", "--card", &d]);
+    assert_eq!(code, 0, "{out}");
+    let p = proof(&dir);
+    assert!(p["comparisons"].as_array().unwrap().is_empty());
+    assert_eq!(p["result"]["headline"], "12 / 12");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn sha2_digest(b: &[u8]) -> Vec<u8> {
+    // recomputed with sha2 directly, independent of proofcard
+    use sha2::Digest as _;
+    sha2::Sha256::digest(b).to_vec()
+}

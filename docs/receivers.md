@@ -35,6 +35,22 @@ needs the Android runtime), alphafox02/droneid-go (ships binaries, no
 source), alphafox02/DragonSync (reads already decoded JSON from a
 decoder, it has no frame decoder of its own).
 
+## Put your receiver on the board
+
+Run your own receiver through the same corpus and get a card of the result:
+
+```sh
+cargo install remoteid --features cli
+remoteid-replay run --link wifi --receiver "<your receiver> {capture}" --card my-card --title "Your receiver"
+```
+
+`my-card/` gets `proofcard.svg` (and `proofcard render my-card/proof.json` makes a PNG),
+`proofcard-badge.svg` for your README, `proof.json` and `evidence.json`, the full report whose
+hash is on the card. Under `--link wifi` your receiver sits next to the rows above. A receiver that
+hides or flags a real drone does not get a green card. Your receiver's output is the evidence;
+nothing is uploaded. Open a pull request against this file with your `proof.json` to be added as a
+row.
+
 ## Reproduce
 
 Each row is one command. With a checkout of the receiver at the commit

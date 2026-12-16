@@ -21,6 +21,7 @@ ASTM F3411-22a · ASD-STAN EN 4709-002 · DRIP (RFC 9575) · no_std, no dependen
 **Already done.**
 
 - **10 fakes, 8 receivers, 0 flags. Then 10 of 10.** Built from the public source of two spoofing tools and replayed through receivers of 14 to 2,479 stars; 62 of 80 pairs showed the fake as real. [Every row, reproducible.](https://github.com/Mattbusel/remoteid/blob/main/docs/receivers.md)
+- **Put your receiver on the board.** `remoteid-replay run --link wifi --receiver "<yours> {capture}" --card my-card` grades your detector on the same 10 spoofed drones and writes a card of the result, next to the receivers above. [How](https://github.com/Mattbusel/remoteid/blob/main/docs/receivers.md#put-your-receiver-on-the-board)
 - **Byte-exact with the reference.** Every decoded field is checked against opendroneid-core-c on the public sample captures, rebuilt in CI on every push.
 - **From microcontroller to browser.** no_std and dependency-free, it builds for thumbv7em and wasm32; four crates build on it.
 

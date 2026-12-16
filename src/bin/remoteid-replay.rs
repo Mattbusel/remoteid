@@ -164,6 +164,10 @@ struct Opts {
     fingerprints: bool,
     ridf: Option<PathBuf>,
     files: Vec<PathBuf>,
+    card: Option<PathBuf>,
+    title: Option<String>,
+    by: Option<String>,
+    public_code: bool,
 }
 
 fn parse_opts(args: &[String]) -> Result<Opts, String> {
@@ -197,6 +201,10 @@ fn parse_opts(args: &[String]) -> Result<Opts, String> {
             "--no-utc" => o.utc = false,
             "--no-fingerprints" => o.fingerprints = false,
             "--ridf" => o.ridf = Some(val(&mut i, a)?.into()),
+            "--card" => o.card = Some(val(&mut i, a)?.into()),
+            "--title" => o.title = Some(val(&mut i, a)?),
+            "--by" => o.by = Some(val(&mut i, a)?),
+            "--public-code" => o.public_code = true,
             _ if a.starts_with("--") => return Err(format!("unknown option {a}")),
             _ => o.files.push(a.into()),
         }
@@ -551,7 +559,149 @@ fn run(o: &Opts) -> Result<bool, String> {
         _ => text_report(&receiver, &scores, &totals, &failures, o.details),
     };
     print!("{text}");
+    if let Some(dir) = &o.card {
+        let evidence = json_report(&receiver, &scores, &totals, &failures);
+        write_card(o, dir, &totals, evidence.as_bytes())?;
+    }
     Ok(failures.is_empty())
+}
+
+/// The open-source receivers measured on the same Wi-Fi corpus (docs/receivers.md,
+/// 2026-11-20): name and spoofed transmitters flagged, out of 10.
+const WIFI_REFERENCE: [(&str, usize); 4] = [
+    ("remoteid (built in)", 10),
+    ("intercept", 0),
+    ("RemoteIDReceiver", 0),
+    ("drone-mesh-mapper", 0),
+];
+
+/// `--card DIR`: a proofcard of this run (record, evidence, SVG card and badge). Nothing is
+/// uploaded. The card is not green if the receiver hid or flagged a real drone, and it is
+/// "self-reported" unless `--public-code` says anyone can rerun the receiver.
+fn write_card(o: &Opts, dir: &Path, t: &Totals, evidence: &[u8]) -> Result<(), String> {
+    let title = o
+        .title
+        .clone()
+        .unwrap_or_else(|| "My Remote ID receiver".into());
+    if t.spoofed == 0 {
+        return Err("--card needs at least one spoofed capture".into());
+    }
+    let mut score = t.spoofed_flagged as f64 / t.spoofed as f64;
+    let real_ok = t.legit_accepted == t.legit && t.legit_flagged == 0;
+    if !real_ok {
+        score = score.min(0.79);
+    }
+    let matched = o.link.as_deref() == Some("wifi")
+        && o.extra.is_empty()
+        && o.ridf.is_none()
+        && t.spoofed == 10;
+    let comparisons = if matched {
+        WIFI_REFERENCE
+            .iter()
+            .map(|(n, f)| proofcard::Comparison {
+                name: (*n).into(),
+                headline: format!("{f} / 10"),
+                score: *f as f64 / 10.0,
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let link = o.link.clone().unwrap_or_else(|| "all".into());
+    let proof = proofcard::Proof {
+        schema: proofcard::SCHEMA.into(),
+        project: "remoteid-replay".into(),
+        version: env!("CARGO_PKG_VERSION").into(),
+        project_url: "https://github.com/Mattbusel/remoteid/blob/main/docs/receivers.md".into(),
+        title,
+        by: o.by.clone(),
+        objective: "Catch drones that are not there: spoofed Remote ID".into(),
+        result: proofcard::Outcome {
+            headline: format!("{} / {}", t.spoofed_flagged, t.spoofed),
+            label: format!(
+                "spoofed drones flagged · real drones shown {}/{}",
+                t.legit_accepted, t.legit
+            ),
+            score,
+        },
+        comparisons,
+        conditions: format!(
+            "{} spoofed and {} real transmitters ({} link){}",
+            t.spoofed,
+            t.legit,
+            link,
+            if matched {
+                "; the same corpus as the open-source receivers in docs/receivers.md (2026-11-20)"
+            } else {
+                ""
+            }
+        ),
+        verification: proofcard::Verification {
+            status: if o.public_code {
+                "reproducible"
+            } else {
+                "self-reported"
+            }
+            .into(),
+            method: "remoteid-replay run on the bundled corpus; evidence.json is the full report"
+                .into(),
+        },
+        artifact: proofcard::Artifact {
+            uri: "evidence.json".into(),
+            sha256: proofcard::sha256_hex(evidence),
+        },
+        timestamp: utc_now(),
+        reproduce: format!(
+            "remoteid-replay run --link {link} --receiver \"<your receiver> {{capture}}\""
+        ),
+        badge_label: "spoofed drones flagged".into(),
+    };
+    proof.check().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let w = |name: &str, bytes: &[u8]| {
+        std::fs::write(dir.join(name), bytes).map_err(|e| format!("{name}: {e}"))
+    };
+    w("evidence.json", evidence)?;
+    w(
+        "proof.json",
+        (serde_json::to_string_pretty(&proof).map_err(|e| e.to_string())? + "\n").as_bytes(),
+    )?;
+    w("proofcard.svg", proofcard::card_svg(&proof).as_bytes())?;
+    w(
+        "proofcard-badge.svg",
+        proofcard::badge_svg(&proof).as_bytes(),
+    )?;
+    eprint!("\n{}", proofcard::terminal(&proof));
+    eprintln!(
+        "wrote {}: proof.json, evidence.json, proofcard.svg, proofcard-badge.svg (proofcard render proof.json for a PNG)\nNothing was published.",
+        dir.display()
+    );
+    Ok(())
+}
+
+/// The current UTC time as RFC 3339 (seconds), from the system clock.
+fn utc_now() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    // civil-from-days (Howard Hinnant)
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
+        rem / 3600,
+        rem % 3600 / 60,
+        rem % 60
+    )
 }
 
 fn row_counts(s: &CaptureScore) -> (usize, usize, usize, usize, usize) {
