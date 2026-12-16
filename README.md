@@ -1,18 +1,41 @@
-# remoteid
-
-**A five dollar board can broadcast a drone that isn't there, and the
-open-source Remote ID receivers people run believe it. remoteid is the one
-that says SPOOFED.**
-
-![remoteid decoding drone Remote ID broadcasts and grading every transmitter](docs/demo.gif)
-
-[**Live demo**](https://mattbusel.github.io/drone-demos/)
+# remoteid: The drone detector that says SPOOFED.
 
 [![crates.io](https://img.shields.io/crates/v/remoteid.svg)](https://crates.io/crates/remoteid)
 [![downloads](https://img.shields.io/crates/d/remoteid.svg)](https://crates.io/crates/remoteid)
 [![docs.rs](https://docs.rs/remoteid/badge.svg)](https://docs.rs/remoteid)
 [![license](https://img.shields.io/crates/l/remoteid.svg)](LICENSE)
 [![CI](https://github.com/Mattbusel/remoteid/actions/workflows/ci.yml/badge.svg)](https://github.com/Mattbusel/remoteid/actions/workflows/ci.yml)
+
+**If your receiver can't say SPOOFED, *it's a fake-drone amplifier.*** Remote ID is a broadcast, not a proof: a five-dollar board can put a drone that isn't there on a security screen. We threw 10 fake drones at the open-source receivers people run and not one raised a flag. remoteid decodes the FAA and EU formats from real Bluetooth and Wi-Fi frames, checks DRIP signatures, and hands back a verdict on every transmitter.
+
+| **10 of 10** | **13,404** | **1,019** | **Byte-exact** |
+|---|---|---|---|
+| [spoofed drones flagged; 8 open-source receivers flagged 0](https://github.com/Mattbusel/remoteid/blob/main/docs/receivers.md) | [crates.io downloads](https://crates.io/crates/remoteid) | [PyPI downloads in the last month](https://pypistats.org/packages/remoteid) | [checked against the opendroneid reference on every push](https://github.com/Mattbusel/remoteid/blob/main/docs/testing.md) |
+
+```sh
+cargo add remoteid
+```
+
+ASTM F3411-22a · ASD-STAN EN 4709-002 · DRIP (RFC 9575) · no_std, no dependencies, forbid(unsafe) · microcontrollers and the browser · [Live demo](https://mattbusel.github.io/drone-demos/)
+
+**Already done.**
+
+- **10 fakes, 8 receivers, 0 flags. Then 10 of 10.** Built from the public source of two spoofing tools and replayed through receivers of 14 to 2,479 stars; 62 of 80 pairs showed the fake as real. [Every row, reproducible.](https://github.com/Mattbusel/remoteid/blob/main/docs/receivers.md)
+- **Byte-exact with the reference.** Every decoded field is checked against opendroneid-core-c on the public sample captures, rebuilt in CI on every push.
+- **From microcontroller to browser.** no_std and dependency-free, it builds for thumbv7em and wasm32; four crates build on it.
+
+**Where this goes.**
+
+- **Trust, not just detection.** Built so every drone on a screen carries a verdict on whether it is real.
+- **Counter-UAS on commodity hardware.** Where this goes: spoof-aware detection on the receivers sites already own.
+
+> **UAS Pro:** Multi-sensor Remote ID fusion and spoofing analysis, live FAA airspace and TFR checks, Part 89 reports, MISB KLV conformance and repair, over API and MCP. [See UAS Pro](https://uas.tensorust.com)
+
+Project site: https://mattbusel.github.io/remoteid/
+
+## Quick look
+
+![remoteid decoding drone Remote ID broadcasts and grading every transmitter](docs/demo.gif)
 
 ## Watch: 45 seconds, what this actually does
 

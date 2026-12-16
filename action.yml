@@ -1,8 +1,5 @@
 name: Remote ID spoof replay
-description: >-
-  Replays captures of public Remote ID spoofers and of real transmitters
-  through your receiver and fails the job when it shows a spoofed
-  transmitter as real.
+description: 'Prove your drone detector can''t be fooled: replay spoofed and real Remote ID captures, fail if a fake drone shows as real'
 branding:
   icon: shield
   color: red
