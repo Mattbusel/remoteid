@@ -1,0 +1,51 @@
+name: 'Remote ID receiver QA'
+description: 'Check Remote ID receiver alerts against labeled PCAP files'
+branding:
+  icon: 'radio'
+  color: 'purple'
+inputs:
+  flagged:
+    description: 'PCAP in which every track should trigger an alert'
+    required: true
+  clear:
+    description: 'Control PCAP with no expected alerts'
+    required: true
+outputs:
+  report:
+    description: 'Absolute path to the local JSONL file for the next step in this job'
+    value: ${{ steps.run.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - name: Remote ID receiver QA
+      id: run
+      shell: bash
+      env:
+        FLAGGED: ${{ inputs.flagged }}
+        CLEAR: ${{ inputs.clear }}
+      run: |
+        set -euo pipefail
+        if [[ "$RUNNER_OS" != Linux || "$RUNNER_ARCH" != X64 ]]; then
+          echo "Use a Linux x64 runner with glibc 2.35 or later."
+          exit 2
+        fi
+        dir=$(mktemp -d "$RUNNER_TEMP/receiver-qa.XXXXXXXX")
+        tool="$dir/receiver-qa"
+        report="$dir/report.jsonl"
+        trap 'rm -f -- "$tool"' EXIT
+        curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --max-time 90 \
+          'https://github.com/Mattbusel/remoteid/releases/download/receiver-qa-v0.5.1/receiver-qa-linux-x64' -o "$tool"
+        printf '%s  %s\n' 'd6ee3e20eeca4ed719703f55c958c7d94900e15074eec3de515f340d702fee4c' "$tool" | sha256sum --check --status
+        chmod 700 "$tool"
+        check_file() {
+          local p
+          p=$(realpath -e -- "$1" 2>/dev/null) || { echo "Input file missing"; exit 2; }
+          [[ "$p" == "$GITHUB_WORKSPACE/"* && -f "$p" && -s "$p" ]] || { echo "Expected a nonempty file in the workspace"; exit 2; }
+        }
+        rc=0
+        check_file "$FLAGGED"
+        check_file "$CLEAR"
+        "$tool" "flagged=$FLAGGED" "clear=$CLEAR" > "$report" || rc=$?
+        jq -s -r '"**Remote ID** · \(map(select(.pass)) | length) / \(length) captures passed"' "$report" >> "$GITHUB_STEP_SUMMARY"
+        if [[ -s "$report" ]]; then printf 'report=%s\n' "$report" >> "$GITHUB_OUTPUT"; fi
+        exit "$rc"
