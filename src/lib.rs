@@ -1,3 +1,9 @@
+//! ## Remote ID spoof detection for receiver QA
+//!
+//! Test ASTM F3411 Remote ID receivers against labeled PCAP captures before shipping firmware. Decode broadcasts, inspect spoofing signals and verify DRIP signatures in Rust.
+//!
+//! [Run the receiver_qa example](https://github.com/Mattbusel/remoteid#readme) from a checkout. Use one label per capture. Every retained track must match it. Suspicious and Spoofed count as alerts. Empty captures fail. The tracker uses capture time as UTC. These fixtures test the library, and a clean result cannot establish identity.
+//!
 //! Drone Remote ID in pure Rust.
 //!
 //! `remoteid` decodes and encodes the broadcast Remote ID messages defined by

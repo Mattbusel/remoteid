@@ -1,4 +1,22 @@
-# remoteid: The drone detector that says SPOOFED.
+# remoteid | Remote ID spoof detection for receiver QA
+
+Test ASTM F3411 Remote ID receivers against labeled PCAP captures before shipping firmware. Decode broadcasts, inspect spoofing signals and verify DRIP signatures in Rust.
+
+**Try it locally** with stable Rust and Cargo from [the repository](https://github.com/Mattbusel/remoteid). Run these commands from the repository root.
+
+```sh
+cargo run --example receiver_qa -- flagged=tests/data/spoof/cdc_wifi_random3.pcap clear=tests/data/odid_wifi_sample.pcap
+```
+
+**Sample result** — 3 alerts across 3 tracks in the flagged capture and 0 across 1 control track.
+
+Use one label per capture. Every retained track must match it. Suspicious and Spoofed count as alerts. Empty captures fail. The tracker uses capture time as UTC. These fixtures test the library, and a clean result cannot establish identity.
+
+OpenDroneID Receiver for Android displays nearby broadcasts. Use this replay check to catch changes to alert behavior in CI.
+
+[Explore multi-sensor fusion in UAS Pro](https://uas.tensorust.com/?utm_source=remoteid&utm_campaign=receiver_qa#pricing)
+
+## Library and installation
 
 [![crates.io](https://img.shields.io/crates/v/remoteid.svg)](https://crates.io/crates/remoteid)
 [![downloads](https://img.shields.io/crates/d/remoteid.svg)](https://crates.io/crates/remoteid)

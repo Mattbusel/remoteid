@@ -4,13 +4,13 @@ version = "0.5.0"
 authors = ["Matt Busel <matt@busel.dev>"]
 edition = "2021"
 rust-version = "1.70"
-description = "If your receiver can't say SPOOFED, it is a fake-drone amplifier. Open-source Remote ID receivers flagged 0 of 10 spoofed drones; remoteid flags 10 of 10. Drone Remote ID (ASTM F3411-22a, EN 4709-002) in no_std Rust: decode, track, DRIP RFC 9575 signature checks, a verdict on every transmitter, a CI gate that fails receivers which believe spoofers, and DJI DroneID (OcuSync, AntSDR, Wi-Fi) decode with CRC check"
+description = "Test ASTM F3411 Remote ID receivers against labeled PCAP captures before shipping firmware. Decode broadcasts, inspect spoofing signals and verify DRIP signatures in Rust."
 license = "MIT"
 repository = "https://github.com/Mattbusel/remoteid"
 homepage = "https://uas.tensorust.com/?channel=remoteid-crate&utm_source=remoteid-crate"
 documentation = "https://docs.rs/remoteid"
 readme = "README.md"
-keywords = ["remote-id", "drone", "spoofing", "drip", "counter-uas"]
+keywords = ["remote-id", "drone", "spoofing", "drip", "pcap"]
 categories = ["aerospace::drones", "aerospace::protocols", "no-std", "parser-implementations", "encoding"]
 # The bundled spoof corpus and sample captures ship for remoteid-replay;
 # the test sources, CI, Python package, fuzzers and generators do not.
