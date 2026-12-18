@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Replay labeled Remote ID PCAP captures with `receiver_qa`. Check each track for missed alerts or false positives, print a JSON summary per capture and return a failing status on mismatches.
+
 ## 0.5.0
 
 `remoteid-replay run --card DIR --title "Your receiver"`: a card of your receiver's result to show.
