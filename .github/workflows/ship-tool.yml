@@ -1,0 +1,91 @@
+name: Ship receiver-qa tools
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ship-tool.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ship-receiver-qa
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'Mattbusel/remoteid' && github.actor == 'Mattbusel' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compile, check success and failure cases, stage a standalone executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release --example receiver_qa
+          exe=target/release/examples/receiver_qa
+          asset=receiver-qa-linux-x64
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            exe+=.exe
+            asset=receiver-qa-windows-x64.exe
+          fi
+          "$exe" flagged=tests/data/spoof/cdc_wifi_random3.pcap clear=tests/data/odid_wifi_sample.pcap > results
+          grep -F '"alerts":3,"pass":true' results
+          grep -F '"alerts":0,"pass":true' results
+          if "$exe" clear=tests/data/spoof/cdc_wifi_random3.pcap; then exit 1; fi
+          mkdir -p dist
+          cp "$exe" "dist/$asset"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: binary-${{ runner.os }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: binary-*
+          merge-multiple: true
+          path: dist
+      - name: Publish versioned tools without replacing the main release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          test -s receiver-qa-linux-x64
+          test -s receiver-qa-windows-x64.exe
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          cat > ../notes.md <<'END_NOTES'
+          Test receiver alerts against two labeled PCAP captures. A missed alert or a false positive fails the run.
+
+          Download the x86-64 executable for your platform and check its hash against SHA256SUMS. On Linux, use `chmod +x receiver-qa-linux-x64`. Windows binaries are unsigned.
+
+          ```sh
+          ./receiver-qa-linux-x64 flagged=spoof.pcap clear=control.pcap
+          ```
+
+          [Input format and sample](https://github.com/Mattbusel/remoteid#readme) · [Compare feeds from multiple receivers](https://uas.tensorust.com/?utm_source=receiver_qa&utm_medium=github_release#pricing)
+          END_NOTES
+          gh release create receiver-qa-v0.5.1 --target "$GITHUB_SHA" --latest=false --title "Remote ID receiver replay check 0.5.1" --notes-file ../notes.md ./*
+          gh release view receiver-qa-v0.5.1 --json url,assets --jq '{url,files:[.assets[].name]}'
