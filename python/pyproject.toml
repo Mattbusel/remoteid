@@ -4,8 +4,8 @@ build-backend = "maturin"
 
 [project]
 name = "remoteid"
-version = "0.5.0"
-description = "Drone Remote ID (ASTM F3411, EN 4709-002) decoding and trust verdicts: spoof and plausibility checks, DRIP (RFC 9575) signature verification, tar1090 aircraft.json"
+version = "0.5.1"
+description = "Test drone Remote ID spoof detection with labeled PCAPs in pytest. Decode ASTM F3411 broadcasts and check trust verdicts in Python."
 readme = "DESCRIPTION.md"
 license = { text = "MIT" }
 authors = [{ name = "Matt Busel", email = "matt@busel.dev" }]
@@ -26,6 +26,7 @@ classifiers = [
 Homepage = "https://github.com/Mattbusel/remoteid"
 Documentation = "https://github.com/Mattbusel/remoteid/blob/main/docs/python.md"
 Source = "https://github.com/Mattbusel/remoteid"
+"Receiver QA workflow" = "https://github.com/marketplace/actions/remote-id-spoof-replay"
 "Hosted (Pro)" = "https://uas.tensorust.com/?channel=remoteid-pypi&utm_source=remoteid-pypi"
 
 [tool.maturin]

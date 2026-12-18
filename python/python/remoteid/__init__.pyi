@@ -3,10 +3,13 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple, Union, final
 __version__: str
 TRANSPORTS: Tuple[str, ...]
 
-__all__ = ["Tracker", "Verdict", "decode", "read_ridf", "write_ridf", "TRANSPORTS", "__version__"]
+__all__ = ["Tracker", "Verdict", "check_capture", "decode", "read_ridf", "write_ridf", "TRANSPORTS", "__version__"]
 
 # A radio address: "AA:BB:CC:DD:EE:FF" or 6 bytes.
 _Address = Union[str, bytes]
+
+def check_capture(data: bytes, *, flagged: bool) -> Dict[str, Union[int, bool]]:
+    """Return tracks, alerts and passed for a labeled capture."""
 
 def decode(data: bytes, transport: str = "auto") -> Dict[str, Any]:
     """Decode one Remote ID frame; raises ValueError if it is not Remote ID."""

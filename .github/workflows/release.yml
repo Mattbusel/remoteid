@@ -4,6 +4,12 @@ name: Release
 # is "true" (trusted publishing: PyPI project "remoteid", workflow
 # release.yml, environment pypi). The crate is published with cargo publish.
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New Python version to release from main (without v)'
+        required: true
+        type: string
   push:
     tags: ["v*"]
 permissions:
@@ -45,6 +51,11 @@ jobs:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux || 'auto' }}
           args: --release --out dist
+      - name: Check installed wheel on Linux with the labeled captures
+        if: matrix.os == 'ubuntu-latest' && matrix.target == 'x86_64' && matrix.manylinux == ''
+        run: |
+          python -m pip install pytest python/dist/*.whl
+          python -m pytest -q python/tests/test_capture_qa.py python/tests/test_remoteid.py
       - uses: actions/upload-artifact@v4
         with:
           name: wheel-${{ matrix.os }}-${{ matrix.target }}-${{ matrix.manylinux || 'auto' }}
@@ -78,9 +89,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           tag="${GITHUB_REF_NAME}"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main ]]
+            version=$(jq -er '.inputs.version' "$GITHUB_EVENT_PATH")
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            grep -Fx "version = \"$version\"" python/pyproject.toml
+            grep -Fx "version = \"$version\"" python/Cargo.toml
+            tag="v$version"
+          fi
           awk -v v="## ${tag#v}" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
-          gh release create "$tag" dist/* --title "remoteid $tag" --notes-file notes.md
+          gh release create "$tag" --target "$GITHUB_SHA" dist/* --title "remoteid $tag" --notes-file notes.md
   pypi:
     needs: [github-release]
     if: vars.PYPI_PUBLISH == 'true'

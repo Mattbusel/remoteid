@@ -21,7 +21,7 @@ history and TAK export: ``remoteid.pro`` is the client for Tensorust UAS Pro
 (https://uas.tensorust.com/#pricing).
 """
 
-from ._remoteid import Tracker, Verdict, __version__, decode, read_ridf, write_ridf
+from ._remoteid import Tracker, Verdict, __version__, check_capture, decode, read_ridf, write_ridf
 
 TRANSPORTS = (
     "auto",
@@ -35,4 +35,4 @@ TRANSPORTS = (
     "ble_service_data",
 )
 
-__all__ = ["Tracker", "Verdict", "decode", "read_ridf", "write_ridf", "TRANSPORTS", "__version__"]
+__all__ = ["Tracker", "Verdict", "check_capture", "decode", "read_ridf", "write_ridf", "TRANSPORTS", "__version__"]

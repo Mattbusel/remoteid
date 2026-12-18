@@ -2,6 +2,8 @@
 
 ## 0.5.1
 
+- Python now exposes `remoteid.check_capture(data, flagged=True)` for labeled PCAP regression tests. It reports track and alert counts without device identifiers.
+
 - Replay labeled Remote ID PCAP captures with `receiver_qa`. Check each track for missed alerts or false positives, print a JSON summary per capture and return a failing status on mismatches.
 
 ## 0.5.0

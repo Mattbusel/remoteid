@@ -707,12 +707,43 @@ fn write_ridf<'py>(
     Ok(PyBytes::new(py, &buf[..at + n]))
 }
 
+/// Evaluate a recorded PCAP against a single expected alert label.
+///
+/// Return track and alert counts and whether all tracks match. A capture
+/// without any tracks always fails, including a clean control.
+#[pyfunction]
+#[pyo3(signature = (data, *, flagged))]
+fn check_capture<'py>(py: Python<'py>, data: &[u8], flagged: bool) -> PyResult<Bound<'py, PyDict>> {
+    let frames = remoteid::capture::frames(data).map_err(|e| bad(format!("{e:?}")))?;
+    let tracker = remoteid::capture::track(&frames, TrackerConfig::default(), true);
+    let mut tracks = 0usize;
+    let mut alerts = 0usize;
+    for (_, track) in tracker.iter() {
+        tracks += 1;
+        if matches!(
+            track.assessment.verdict,
+            remoteid::Verdict::Suspicious | remoteid::Verdict::Spoofed
+        ) {
+            alerts += 1;
+        }
+    }
+    let result = PyDict::new(py);
+    result.set_item("tracks", tracks)?;
+    result.set_item("alerts", alerts)?;
+    result.set_item(
+        "passed",
+        tracks > 0 && alerts == if flagged { tracks } else { 0 },
+    )?;
+    Ok(result)
+}
+
 #[pymodule]
 fn _remoteid(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add_function(wrap_pyfunction!(decode, m)?)?;
     m.add_function(wrap_pyfunction!(read_ridf, m)?)?;
     m.add_function(wrap_pyfunction!(write_ridf, m)?)?;
+    m.add_function(wrap_pyfunction!(check_capture, m)?)?;
     m.add_class::<Tracker>()?;
     m.add_class::<Verdict>()?;
     Ok(())
