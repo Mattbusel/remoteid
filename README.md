@@ -4,7 +4,7 @@ Test ASTM F3411 Remote ID receivers against labeled PCAP captures before shippin
 
 **Run `receiver-qa` without Rust** · [Linux x64](https://github.com/Mattbusel/remoteid/releases/download/receiver-qa-v0.5.1/receiver-qa-linux-x64) · [Windows x64, unsigned](https://github.com/Mattbusel/remoteid/releases/download/receiver-qa-v0.5.1/receiver-qa-windows-x64.exe) · [SHA-256](https://github.com/Mattbusel/remoteid/releases/download/receiver-qa-v0.5.1/SHA256SUMS)
 
-[GitHub Actions workflow](#github-actions) · [Homebrew and Scoop](#prebuilt-cli) · [Spoof replay on GitHub Marketplace](https://github.com/marketplace/actions/remote-id-spoof-replay)
+[Claude Code and Codex plugin](plugins/receiver-replay/) · [GitHub Actions workflow](#github-actions) · [Homebrew and Scoop](#prebuilt-cli) · [Spoof replay on GitHub Marketplace](https://github.com/marketplace/actions/remote-id-spoof-replay)
 
 **Try it locally** with stable Rust and Cargo from [the repository](https://github.com/Mattbusel/remoteid). Run these commands from the repository root.
 

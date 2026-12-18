@@ -1,0 +1,21 @@
+name: Replay labeled Remote ID captures
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - id: check
+        uses: Mattbusel/remoteid/actions/receiver-qa@ff49ee0f38441d5420e4de599fb00ced75905fd0
+        with:
+          flagged: flagged.pcap
+          clear: control.pcap
+      - name: Verify that the report exists
+        env:
+          REPORT: ${{ steps.check.outputs.report }}
+        run: test -s "$REPORT"

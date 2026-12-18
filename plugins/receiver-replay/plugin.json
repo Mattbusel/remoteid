@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "receiver-replay",
+  "version": "1.0.0",
+  "description": "Check an ASTM F3411 Remote ID receiver against labeled PCAP files. Use to detect missed alerts or false positives during an offline regression run.",
+  "author": {
+    "name": "Matthew Busel",
+    "url": "https://github.com/Mattbusel"
+  },
+  "repository": "https://github.com/Mattbusel/remoteid",
+  "license": "MIT"
+}

@@ -1,0 +1,9 @@
+{
+  "name": "receiver-replay",
+  "version": "1.0.0",
+  "description": "Check an ASTM F3411 Remote ID receiver against labeled PCAP files. Use to detect missed alerts or false positives during an offline regression run.",
+  "author": {
+    "name": "Tensorust"
+  },
+  "license": "MIT"
+}

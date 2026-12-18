@@ -1,0 +1,14 @@
+{
+  "name": "receiver-replay-tools",
+  "owner": {
+    "name": "Tensorust"
+  },
+  "plugins": [
+    {
+      "name": "receiver-replay",
+      "description": "Check an ASTM F3411 Remote ID receiver against labeled PCAP files. Use to detect missed alerts or false positives during an offline regression run.",
+      "source": "./plugins/receiver-replay",
+      "homepage": "https://github.com/Mattbusel/remoteid/tree/main/plugins/receiver-replay"
+    }
+  ]
+}
