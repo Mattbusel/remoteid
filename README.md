@@ -2,6 +2,10 @@
 
 Test ASTM F3411 Remote ID receivers against labeled PCAP captures before shipping firmware. Decode broadcasts, inspect spoofing signals and verify DRIP signatures in Rust.
 
+**Run `receiver-qa` without Rust** · [Linux x64](https://github.com/Mattbusel/remoteid/releases/download/receiver-qa-v0.5.1/receiver-qa-linux-x64) · [Windows x64, unsigned](https://github.com/Mattbusel/remoteid/releases/download/receiver-qa-v0.5.1/receiver-qa-windows-x64.exe) · [SHA-256](https://github.com/Mattbusel/remoteid/releases/download/receiver-qa-v0.5.1/SHA256SUMS)
+
+[GitHub Actions workflow](#github-actions) · [Homebrew and Scoop](#prebuilt-cli) · [Spoof replay on GitHub Marketplace](https://github.com/marketplace/actions/remote-id-spoof-replay)
+
 **Try it locally** with stable Rust and Cargo from [the repository](https://github.com/Mattbusel/remoteid). Run these commands from the repository root.
 
 ```sh
@@ -15,6 +19,62 @@ Use one label per capture. Every retained track must match it. Suspicious and Sp
 OpenDroneID Receiver for Android displays nearby broadcasts. Use this replay check to catch changes to alert behavior in CI.
 
 [Explore multi-sensor fusion in UAS Pro](https://uas.tensorust.com/?utm_source=remoteid&utm_campaign=receiver_qa#pricing)
+
+## GitHub Actions
+
+Use separate captures with at least one track each. A flagged capture must flag every track. A clean capture must flag none. This tests the bundled detector against recorded data.
+
+Save [the workflow](https://github.com/Mattbusel/remoteid/blob/main/examples/receiver-qa.yml) as `.github/workflows/receiver-qa.yml` on your default branch. Select **Actions → Remote ID receiver QA → Run workflow**. The checkout loads this project’s fixtures. Remove the `repository` and `ref` lines and set both paths to use files from your own checkout. The action verifies the Linux x64 executable against a pinned SHA-256 before running it. Remove the upload step for sensitive reports. You can read the file in the same job with `${{ steps.check.outputs.report }}`.
+
+```yaml
+name: Remote ID receiver QA
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  receiver-qa:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          repository: Mattbusel/remoteid
+          ref: 53ab7f3f070f2c6efc57548188143d045c236133
+      - uses: Mattbusel/remoteid/actions/receiver-qa@53ab7f3f070f2c6efc57548188143d045c236133
+        id: check
+        with:
+          flagged: 'tests/data/spoof/cdc_wifi_random3.pcap'
+          clear: 'tests/data/odid_wifi_sample.pcap'
+      - name: Save JSONL
+        if: always() && steps.check.outputs.report != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: receiver-qa
+          path: ${{ steps.check.outputs.report }}
+          retention-days: 3
+```
+
+## Prebuilt CLI
+
+Test receiver alerts against two labeled PCAP captures. A missed alert or a false positive fails the run.
+
+Linux x86-64 with Homebrew and glibc 2.35 or later
+
+```sh
+brew install mattbusel/tap/receiver-qa
+receiver-qa flagged=spoof.pcap clear=control.pcap
+```
+
+Windows x64 with Scoop
+
+```powershell
+scoop bucket add mattbusel https://github.com/Mattbusel/scoop-bucket
+scoop install mattbusel/receiver-qa
+```
+
+Use the paths to your two labeled captures in place of `spoof.pcap` and `control.pcap`. For a direct download, verify [the checksum](https://github.com/Mattbusel/remoteid/releases/download/receiver-qa-v0.5.1/SHA256SUMS) before running the binary. On Linux, run `chmod +x receiver-qa-linux-x64` and use `./receiver-qa-linux-x64` in place of `receiver-qa`.
+
+[Compare feeds from multiple receivers](https://uas.tensorust.com/?utm_source=receiver_qa&utm_medium=github_action#pricing)
 
 ## Library and installation
 
