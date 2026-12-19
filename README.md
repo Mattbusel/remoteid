@@ -74,7 +74,7 @@ scoop install mattbusel/receiver-qa
 
 Use the paths to your two labeled captures in place of `spoof.pcap` and `control.pcap`. For a direct download, verify [the checksum](https://github.com/Mattbusel/remoteid/releases/download/receiver-qa-v0.5.1/SHA256SUMS) before running the binary. On Linux, run `chmod +x receiver-qa-linux-x64` and use `./receiver-qa-linux-x64` in place of `receiver-qa`.
 
-[Compare feeds from multiple receivers](https://uas.tensorust.com/?utm_source=receiver_qa&utm_medium=github_action#pricing)
+[Compare shared positions across receiver captures](https://uas.tensorust.com/receiver-overlap)
 
 ## Library and installation
 
@@ -467,6 +467,8 @@ captures of [RUB-SysSec/DroneSecurity](https://github.com/RUB-SysSec/DroneSecuri
 with its offline receiver; they are not part of the published crate either.
 
 ## Fuse simultaneous captures from multiple receiver sites
+
+To check how often multiple receivers heard the same positions, [compare captures with UAS Pro or Fleet](https://uas.tensorust.com/receiver-overlap). This separate browser tool uploads raw files only when you submit them, up to 4 MB combined. Use approved recordings only. It returns aggregate counts for each pair without saving flights, opening incidents or triggering alerts. A low overlap can reflect different capture windows or clocks.
 
 If you have two simultaneous receiver recordings, individual verdicts do not correlate aircraft tracks or check receiver geometry. Use the local preview to validate both recordings, then use the hosted UAS fusion service to produce unified tracks (JSON or TAK CoT).
 
