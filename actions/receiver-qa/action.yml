@@ -47,5 +47,6 @@ runs:
         check_file "$CLEAR"
         "$tool" "flagged=$FLAGGED" "clear=$CLEAR" > "$report" || rc=$?
         jq -s -r '"**Remote ID** · \(map(select(.pass)) | length) / \(length) captures passed"' "$report" >> "$GITHUB_STEP_SUMMARY"
+        printf '\n[Compare multiple receivers and store flight analysis with UAS Pro](https://uas.tensorust.com/api/checkout?plan=pro&channel=action-remoteid)\n' >> "$GITHUB_STEP_SUMMARY"
         if [[ -s "$report" ]]; then printf 'report=%s\n' "$report" >> "$GITHUB_OUTPUT"; fi
         exit "$rc"

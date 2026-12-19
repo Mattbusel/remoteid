@@ -16,7 +16,7 @@
 //! * **Part 89 broadcast reports** per aircraft, **flight history and
 //!   replay**, and **CoT / KML / GeoJSON export**.
 //!
-//! Plans and keys: <https://uas.tensorust.com/#pricing>. Set `TUAS_KEY` and:
+//! Plans and keys: <https://uas.tensorust.com/api/checkout?plan=pro&channel=crate-remoteid>. Set `TUAS_KEY` and:
 //!
 //! ```no_run
 //! # fn main() -> Result<(), remoteid::pro::ProError> {
@@ -43,7 +43,7 @@ use serde::Serialize;
 pub const DEFAULT_BASE: &str = "https://uas.tensorust.com";
 
 /// Where to get a key.
-pub const PRICING_URL: &str = "https://uas.tensorust.com/#pricing";
+pub const PRICING_URL: &str = "https://uas.tensorust.com/api/checkout?plan=pro&channel=crate-remoteid";
 
 /// A receiver's position, so the service can check claimed positions against it.
 #[derive(Clone, Debug, Serialize)]

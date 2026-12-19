@@ -8,7 +8,7 @@ flight history and replay, and CoT / KML / GeoJSON export. It also takes
 MISB ST 0601 KLV video metadata: conformance reports, repair and
 telemetry-to-map.
 
-Plans and API keys: https://uas.tensorust.com/#pricing
+Plans and API keys: https://uas.tensorust.com/api/checkout?plan=pro&channel=pypi
 
     from remoteid.pro import ProClient
     pro = ProClient()                      # reads TUAS_KEY
