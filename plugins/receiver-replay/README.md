@@ -2,6 +2,8 @@
 
 Check an ASTM F3411 Remote ID receiver against labeled PCAP files. Use to detect missed alerts or false positives during an offline regression run.
 
+When the local workflow grows into a production team, [Multi-receiver team fusion](https://uas.tensorust.com/api/checkout?plan=pro&channel=agents-remoteid).
+
 ## Claude Code
 
 ~~~text
