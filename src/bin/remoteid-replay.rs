@@ -130,6 +130,12 @@ USAGE
   remoteid-replay frames [--ridf OUT] CAPTURE...
       The Remote ID frames of the captures as JSON lines (hex payloads),
       or as one RIDF file, for receivers that do not read pcap.
+  remoteid-replay fuse --capture ID=PATH --capture ID=PATH [OPTIONS]
+      Fuse simultaneous captures from different receiver sites (UAS Pro).
+      --position ID=LAT,LON  receiver location (repeatable, optional)
+      --cot                  output one TAK CoT event per line
+      --save-history         retain flight history in the hosted service
+      --preview              validate and count the captures locally, without a key
   remoteid-replay corpus DIR
       Write the bundled captures and manifest.json to DIR.
 
@@ -235,6 +241,15 @@ fn main() -> ExitCode {
         println!("remoteid-replay {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
     }
+    if cmd == "fuse" {
+        return match run_fusion(&args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("remoteid-replay: {e}");
+                ExitCode::from(2)
+            }
+        };
+    }
     let opts = match parse_opts(&args[1..]) {
         Ok(o) => o,
         Err(e) => {
@@ -296,12 +311,168 @@ fn verdicts(o: &Opts) -> Result<(), String> {
     if o.files.is_empty() {
         return Err("verdicts needs at least one capture".into());
     }
+    if (2..=64).contains(&o.files.len()) {
+        eprintln!("These captures are evaluated separately. If they are simultaneous observations from different receiver sites, preview a fusion batch with remoteid-replay fuse --capture north=first.pcap --capture south=second.pcap --preview. {}", fusion_offer(o.files.len()));
+    }
     let out = std::io::stdout();
     let mut out = out.lock();
     for f in &o.files {
         for line in builtin_lines(f, o)? {
             writeln!(out, "{line}").map_err(|e| e.to_string())?;
         }
+    }
+    Ok(())
+}
+
+#[derive(Default)]
+struct FusionArgs {
+    captures: Vec<(String, PathBuf)>,
+    positions: Vec<(String, f64, f64)>,
+    cot: bool,
+    save_history: bool,
+    preview: bool,
+}
+
+fn fusion_args(args: &[String]) -> Result<FusionArgs, String> {
+    let mut result = FusionArgs::default();
+    let mut it = args.iter();
+    while let Some(arg) = it.next() {
+        match arg.as_str() {
+            "--capture" => {
+                let (id, path) = it
+                    .next()
+                    .and_then(|s| s.split_once('='))
+                    .ok_or("use --capture ID=PATH")?;
+                if id.is_empty()
+                    || path.is_empty()
+                    || !id
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+                    || result.captures.iter().any(|(other, _)| other == id)
+                {
+                    return Err(
+                        "each capture needs a unique receiver ID (letters, digits, . _ -) and path"
+                            .into(),
+                    );
+                }
+                result.captures.push((id.to_string(), PathBuf::from(path)));
+            }
+            "--position" => {
+                let (id, coordinates) = it
+                    .next()
+                    .and_then(|s| s.split_once('='))
+                    .ok_or("use --position ID=LAT,LON")?;
+                let (lat, lon) = coordinates
+                    .split_once(',')
+                    .ok_or("use --position ID=LAT,LON")?;
+                let lat: f64 = lat.parse().map_err(|_| "invalid receiver latitude")?;
+                let lon: f64 = lon.parse().map_err(|_| "invalid receiver longitude")?;
+                if !(-90.0..=90.0).contains(&lat)
+                    || !(-180.0..=180.0).contains(&lon)
+                    || result.positions.iter().any(|(other, _, _)| other == id)
+                {
+                    return Err("receiver coordinates must be valid and specified once".into());
+                }
+                result.positions.push((id.to_string(), lat, lon));
+            }
+            "--cot" => result.cot = true,
+            "--save-history" => result.save_history = true,
+            "--preview" => result.preview = true,
+            _ => return Err(format!("unknown fusion option {arg}")),
+        }
+    }
+    if !(2..=64).contains(&result.captures.len()) {
+        return Err("fusion needs 2 to 64 separate receiver captures; select an overlapping time window and provide one file per site".into());
+    }
+    if result
+        .positions
+        .iter()
+        .any(|(id, _, _)| !result.captures.iter().any(|(receiver, _)| receiver == id))
+    {
+        return Err("every receiver position must match a --capture ID".into());
+    }
+    Ok(result)
+}
+
+fn fusion_offer(sites: usize) -> String {
+    let (plan, cost, capacity) = if sites > 8 {
+        ("fleet", 599, 64)
+    } else {
+        ("pro", 149, 8)
+    };
+    format!("Single-receiver verdicts cannot correlate tracks or check receiver geometry across {sites} sites. UAS {} fuses up to {capacity} sites, checks conflicting observations and returns unified tracks and TAK markers (${cost}/month): https://uas.tensorust.com/api/checkout?plan={plan}&channel=cli-remoteid&context=receiver-fusion", if plan == "pro" { "Pro" } else { "Fleet" })
+}
+
+fn run_fusion(args: &[String]) -> Result<(), String> {
+    let args = fusion_args(args)?;
+    if args.preview {
+        let mut counts = serde_json::Map::new();
+        for (id, path) in &args.captures {
+            counts.insert(id.clone(), serde_json::json!(read_frames(path)?.len()));
+        }
+        println!(
+            "{}",
+            serde_json::json!({"receivers":counts, "sites": args.captures.len(), "mode":"local-preview"})
+        );
+        eprintln!("{}", fusion_offer(args.captures.len()));
+        return Ok(());
+    }
+    upload_fusion(&args)
+}
+
+#[cfg(not(feature = "pro"))]
+fn upload_fusion(args: &FusionArgs) -> Result<(), String> {
+    Err(format!(
+        "Build the hosted client with cargo install remoteid --features cli,pro. {}",
+        fusion_offer(args.captures.len())
+    ))
+}
+
+#[cfg(feature = "pro")]
+fn upload_fusion(args: &FusionArgs) -> Result<(), String> {
+    use remoteid::pro::{records_from_capture, ProClient, Receiver};
+    let client = ProClient::from_env().map_err(|e| match e {
+        remoteid::pro::ProError::NoKey => format!(
+            "Set TUAS_KEY after checkout. {}",
+            fusion_offer(args.captures.len())
+        ),
+        other => other.to_string(),
+    })?;
+    let mut records = Vec::new();
+    for (id, path) in &args.captures {
+        let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let mut site = records_from_capture(&bytes, id).map_err(|e| e.to_string())?;
+        if site.is_empty() {
+            return Err(format!(
+                "capture for {id} contains no decoded Remote ID messages"
+            ));
+        }
+        records.append(&mut site);
+    }
+    let positions = args
+        .positions
+        .iter()
+        .map(|(id, lat, lon)| Receiver {
+            id: id.clone(),
+            lat: *lat,
+            lon: *lon,
+        })
+        .collect::<Vec<_>>();
+    let out = client
+        .fuse(&records, &positions, args.cot, args.save_history)
+        .map_err(|e| e.to_string())?;
+    if args.cot {
+        let events = out
+            .get("cot")
+            .and_then(serde_json::Value::as_array)
+            .ok_or("the fusion service did not return CoT events")?;
+        for event in events {
+            if let Some(xml) = event.as_str() {
+                println!("{xml}");
+            }
+        }
+    } else {
+        println!("{out}");
     }
     Ok(())
 }

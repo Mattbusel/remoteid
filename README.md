@@ -465,3 +465,16 @@ are not part of the published crate. The DJI DroneID test payloads in
 `tests/data/dji_droneid_payloads.txt` were demodulated from the sample
 captures of [RUB-SysSec/DroneSecurity](https://github.com/RUB-SysSec/DroneSecurity)
 with its offline receiver; they are not part of the published crate either.
+
+## Fuse simultaneous captures from multiple receiver sites
+
+If you have two simultaneous receiver recordings, individual verdicts do not correlate aircraft tracks or check receiver geometry. Use the local preview to validate both recordings, then use the hosted UAS fusion service to produce unified tracks (JSON or TAK CoT).
+
+```sh
+cargo install remoteid --features cli,pro
+remoteid-replay fuse --capture north=north.pcap --capture south=south.pcap --preview
+export TUAS_KEY=...
+remoteid-replay fuse --capture north=north.pcap --capture south=south.pcap --position north=38.9,-77.0 --position south=38.8,-77.0 --cot
+```
+
+The preview processes captures locally. The authenticated fusion command sends decoded records to the UAS service. Flight history is saved only when requesting `--save-history`. [Pro supports eight receiver sites ($149/month)](https://uas.tensorust.com/api/checkout?plan=pro&channel=crate-remoteid&context=receiver-fusion) and [Fleet supports 64 ($599/month)](https://uas.tensorust.com/api/checkout?plan=fleet&channel=crate-remoteid&context=receiver-fusion).

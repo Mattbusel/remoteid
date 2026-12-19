@@ -31,7 +31,7 @@ import urllib.request
 from typing import Any, Iterable, Mapping, Optional
 
 DEFAULT_BASE = "https://uas.tensorust.com"
-PRICING_URL = "https://uas.tensorust.com/#pricing"
+PRICING_URL = "https://uas.tensorust.com/api/checkout?plan=pro&channel=pypi-remoteid&context=receiver-fusion"
 
 __all__ = ["ProClient", "ProError", "DEFAULT_BASE", "PRICING_URL"]
 
@@ -52,7 +52,7 @@ class ProClient:
     def __init__(self, key: Optional[str] = None, base: Optional[str] = None, timeout: float = 120.0):
         key = key or os.environ.get("TUAS_KEY")
         if not key:
-            raise ProError(0, f"set TUAS_KEY to a UAS Pro API key ({PRICING_URL})")
+            raise ProError(0, f"Set TUAS_KEY to fuse observations across receiver sites, cross-check receiver geometry and get unified tracks or TAK exports. UAS Pro ($149/month): {PRICING_URL}")
         self.key = key
         self.base = (base or os.environ.get("TUAS_BASE") or DEFAULT_BASE).rstrip("/")
         self.timeout = timeout
@@ -78,11 +78,12 @@ class ProClient:
         except urllib.error.HTTPError as e:
             raise ProError(e.code, e.read().decode("utf-8", "replace")) from None
 
-    def analyze(self, records: Iterable[Mapping[str, Any]], receivers: Iterable[Mapping[str, Any]] = (), airspace: bool = True) -> dict:
+    def analyze(self, records: Iterable[Mapping[str, Any]], receivers: Iterable[Mapping[str, Any]] = (), airspace: bool = True, *, save_history: bool = True, include_cot: bool = False) -> dict:
         """Fusion, spoofing / cloning analysis, airspace and Part 89 check of
         records from any number of receivers (one dict per received frame:
         t_ms, receiver, tx, transport, rssi, uas_id, lat, lon, alt_geo, ...)."""
-        body = json.dumps({"records": list(records), "receivers": list(receivers), "options": {"airspace": airspace}}).encode()
+        options = {"airspace": airspace, "history": save_history, "include": ["cot"] if include_cot else []}
+        body = json.dumps({"records": list(records), "receivers": list(receivers), "options": options}).encode()
         return json.loads(self._post("/api/v1/rid/analyze", body, "application/json")[0])
 
     def analyze_capture(self, capture: bytes, receiver: str = "rx1", lat: Optional[float] = None, lon: Optional[float] = None, html: bool = False) -> Any:

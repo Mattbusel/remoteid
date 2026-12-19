@@ -43,7 +43,7 @@ use serde::Serialize;
 pub const DEFAULT_BASE: &str = "https://uas.tensorust.com";
 
 /// Where to get a key.
-pub const PRICING_URL: &str = "https://uas.tensorust.com/api/checkout?plan=pro&channel=crate-remoteid";
+pub const PRICING_URL: &str = "https://uas.tensorust.com/api/checkout?plan=pro&channel=crate-remoteid&context=receiver-fusion";
 
 /// A receiver's position, so the service can check claimed positions against it.
 #[derive(Clone, Debug, Serialize)]
@@ -215,7 +215,7 @@ pub enum ProError {
 impl core::fmt::Display for ProError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            ProError::NoKey => write!(f, "set TUAS_KEY to a UAS Pro API key ({PRICING_URL})"),
+            ProError::NoKey => write!(f, "set TUAS_KEY to fuse observations from multiple receiver sites, cross-check claimed positions and produce one track per aircraft. UAS Pro ($149/month): {PRICING_URL}"),
             ProError::Capture(e) => write!(f, "capture: {e}"),
             ProError::Http(s, b) => write!(f, "UAS Pro HTTP {s}: {b}"),
             ProError::Transport(e) => write!(f, "UAS Pro transport: {e}"),
@@ -226,10 +226,18 @@ impl core::fmt::Display for ProError {
 impl std::error::Error for ProError {}
 
 /// A UAS Pro API client.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct ProClient {
     base: String,
     key: String,
+}
+
+impl core::fmt::Debug for ProClient {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("ProClient")
+            .field("base", &self.base)
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Serialize)]
@@ -249,7 +257,10 @@ impl ProClient {
 
     /// Reads `TUAS_KEY` (and optionally `TUAS_BASE`).
     pub fn from_env() -> Result<Self, ProError> {
-        let key = std::env::var("TUAS_KEY").map_err(|_| ProError::NoKey)?;
+        let key = std::env::var("TUAS_KEY")
+            .ok()
+            .filter(|k| !k.trim().is_empty())
+            .ok_or(ProError::NoKey)?;
         let base = std::env::var("TUAS_BASE").unwrap_or_else(|_| DEFAULT_BASE.into());
         Ok(ProClient { base, key })
     }
@@ -289,6 +300,27 @@ impl ProClient {
         let body = serde_json::to_vec(&AnalyzeBody { records, receivers })
             .map_err(|e| ProError::Transport(e.to_string()))?;
         Self::json(self.post("/api/v1/rid/analyze", "application/json", &body)?)
+    }
+
+    /// Fuse receiver captures and optionally return TAK CoT. Explicitly choose
+    /// whether the service saves flight history.
+    pub fn fuse(
+        &self,
+        records: &[ProRecord],
+        receivers: &[Receiver],
+        include_cot: bool,
+        save_history: bool,
+    ) -> Result<serde_json::Value, ProError> {
+        let body = serde_json::to_vec(&AnalyzeBody { records, receivers })
+            .map_err(|e| ProError::Transport(e.to_string()))?;
+        if body.len() > 4_000_000 {
+            return Err(ProError::Capture("fused batch exceeds 4 MB; select a shorter overlapping time window across the receivers".into()));
+        }
+        let path = format!(
+            "/api/v1/rid/analyze?history={save_history}{}",
+            if include_cot { "&include=cot" } else { "" }
+        );
+        Self::json(self.post(&path, "application/json", &body)?)
     }
 
     /// The same analysis as an HTML report (one section per aircraft).

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.5.3] - 2026-12-19
+
+- Add remoteid-replay fuse with local multi-capture preview, receiver positions, optional TAK CoT and explicit flight history.
+
 ## 0.5.2
 
 - Add direct UAS Pro onboarding for multi-receiver teams from the optional client and receiver QA workflow.
