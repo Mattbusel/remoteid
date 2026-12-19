@@ -18,7 +18,7 @@ Use one label per capture. Every retained track must match it. Suspicious and Sp
 
 OpenDroneID Receiver for Android displays nearby broadcasts. Use this replay check to catch changes to alert behavior in CI.
 
-[Explore multi-sensor fusion in UAS Pro](https://uas.tensorust.com/?utm_source=remoteid&utm_campaign=receiver_qa#pricing)
+[Explore multi-sensor fusion in UAS Pro](https://uas.tensorust.com/?utm_source=remoteid&utm_campaign=receiver_qa#pricing) · [Start UAS Pro](https://uas.tensorust.com/api/checkout?plan=pro&channel=crate-remoteid)
 
 ## GitHub Actions
 
