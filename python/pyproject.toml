@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "remoteid"
-version = "0.5.1"
+version = "0.5.2"
 description = "Test drone Remote ID spoof detection with labeled PCAPs in pytest. Decode ASTM F3411 broadcasts and check trust verdicts in Python."
 readme = "DESCRIPTION.md"
 license = { text = "MIT" }

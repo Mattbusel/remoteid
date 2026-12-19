@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+
+- Add direct UAS Pro onboarding for multi-receiver teams from the optional client and receiver QA workflow.
+
 ## 0.5.1
 
 - Python now exposes `remoteid.check_capture(data, flagged=True)` for labeled PCAP regression tests. It reports track and alert counts without device identifiers.

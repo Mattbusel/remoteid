@@ -16,7 +16,7 @@ def test_receiver_captures():
 
 [Get the flagged capture](https://github.com/Mattbusel/remoteid/raw/53ab7f3f070f2c6efc57548188143d045c236133/tests/data/spoof/cdc_wifi_random3.pcap) and [clean control](https://github.com/Mattbusel/remoteid/raw/53ab7f3f070f2c6efc57548188143d045c236133/tests/data/odid_wifi_sample.pcap). Save them as `spoof.pcap` and `control.pcap`. Expect three alerts in the first and zero in the second. The detector labels suspicious or spoofed tracks as alerts. Every track must match the label. No tracks means failure. A clean run cannot establish identity.
 
-[Run in GitHub Actions](https://github.com/marketplace/actions/remote-id-spoof-replay) · [Compare multiple receivers with UAS Pro](https://uas.tensorust.com/?channel=remoteid-pypi&utm_campaign=pytest#pricing)
+[Run in GitHub Actions](https://github.com/marketplace/actions/remote-id-spoof-replay) · [Compare multiple receivers with UAS Pro](https://uas.tensorust.com/?channel=remoteid-pypi&utm_campaign=pytest#pricing) · [Subscribe](https://uas.tensorust.com/api/checkout?plan=pro&channel=pypi-remoteid)
 
 ## Decode live frames
 
