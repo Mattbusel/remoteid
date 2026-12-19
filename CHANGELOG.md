@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.5.3] - 2026-12-19
+## 0.5.3
 
 - Add remoteid-replay fuse with local multi-capture preview, receiver positions, optional TAK CoT and explicit flight history.
 
